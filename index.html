@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RapidAid - Smart Ambulance & Emergency Response Portal</title>
+  
+  <!-- Premium Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  
+  <!-- Custom Cyber Stylesheet -->
+  <link rel="stylesheet" href="style.css" />
+  
+  <!-- Intro.js CSS for Guided Tours -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/intro.js/7.2.0/introjs.min.css" />
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <!-- 🌐 Premium Header Navigation Bar -->
+    <header class="glass-header">
+      <a href="#" class="logo" id="nav-logo-btn">
+        <i  class="fa-solid fa-triangle-exclamation logo-siren"></i>
+        <span>RapidAid <span style="color: var(--color-emergency); font-size: 0.8rem; font-weight: 800;">SYSTEM</span></span>
+      </a>
+
+      <div class="nav-links">
+        <a href="#" class="nav-item active" id="nav-overview-btn">Overview</a>
+        <a href="#" class="nav-item" id="nav-hotlines-btn">Emergency Lines</a>
+        
+        <!-- Shared Feature: Guided Tour -->
+        <button type="button" class="btn-secondary" id="tour-btn" style="padding: 6px 12px; font-size: 0.78rem; border-color: rgba(255, 255, 255, 0.2);">
+          <i class="fa-solid fa-route" style="width: 14px; height: 14px;"></i> Guide
+        </button>
+
+        <!-- Shared Feature: Voice Assist Toggle -->
+        <button type="button" class="btn-secondary" id="voice-assist-btn" style="padding: 6px 12px; font-size: 0.78rem; border-color: rgba(0, 210, 255, 0.2); color: var(--color-medical);">
+          <i class="fa-solid fa-volume-high" style="width: 14px; height: 14px;"></i> Voice
+        </button>
+
+        <!-- Shared Feature: Dark/Light Mode Toggle -->
+        <button type="button" class="btn-secondary" id="theme-toggle-btn" style="padding: 6px 12px; font-size: 0.78rem; border-color: rgba(255, 255, 255, 0.2);">
+          <i class="fa-solid fa-moon" style="width: 14px; height: 14px;"></i> Theme
+        </button>
+
+        <!-- Live Connection Status -->
+        <button type="button" class="btn-secondary" id="open-settings-btn" style="padding: 6px 12px; font-size: 0.78rem; border-color: rgba(0, 210, 255, 0.2); color: var(--color-medical);">
+          <i class="fa-solid fa-wand-magic-sparkles"  style="width: 14px; height: 14px;"></i>
+          <span id="connection-status-text">Sandbox Mode</span>
+        </button>
+
+        <!-- Developer Split-Screen Simulator Toggle -->
+        <button type="button" class="btn-secondary" id="toggle-sim-btn" style="padding: 6px 12px; font-size: 0.78rem; display: none;">
+          <i class="fa-solid fa-grip"  style="width: 14px; height: 14px;"></i>
+          <span id="sim-btn-text">Simulation Off</span>
+        </button>
+
+        <a href="#" class="nav-item" id="nav-dashboard-btn" style="display: none;">Dashboard</a>
+        
+        <button type="button" class="btn-secondary" id="logout-btn" style="padding: 6px 12px; font-size: 0.78rem; display: none;">
+          <i class="fa-solid fa-right-from-bracket"  style="width: 14px; height: 14px;"></i> Leave
+        </button>
+
+        <button type="button" class="nav-item nav-item-sos" id="nav-login-btn">Incident Login</button>
+      </div>
+    </header>
+
+    <!-- ========================================= -->
+    <!-- 🧪 THREE-COLUMN DEVELOPER SIMULATOR VIEW   -->
+    <!-- ========================================== -->
+    <div id="simulation-grid-viewport" style="display: none;">
+      <div class="main-content" style="max-width: 100%; padding: 80px 12px 20px 12px;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; min-height: 82vh;">
+          
+          <!-- Patient Column -->
+          <div class="glass-panel" style="padding: 16px; overflow-y: auto; max-height: 82vh;">
+            <div style="display: flex; alignItems: center; gap: 8px; border-bottom: 1px solid var(--border-glass); padding-bottom: 10px; margin-bottom: 10px;">
+              <i class="fa-solid fa-heart"  style="color: var(--color-emergency); width: 20px; height: 20px;"></i>
+              <h3 style="font-size: 0.95rem; font-weight: 800;">Simulated Patient Portal</h3>
+            </div>
+            <div id="sim-patient-container"></div>
+          </div>
+
+          <!-- Driver Column -->
+          <div class="glass-panel" style="padding: 16px; overflow-y: auto; max-height: 82vh;">
+            <div style="display: flex; alignItems: center; gap: 8px; border-bottom: 1px solid var(--border-glass); padding-bottom: 10px; margin-bottom: 10px;">
+              <i class="fa-solid fa-truck-medical"  style="color: var(--color-warning); width: 20px; height: 20px;"></i>
+              <h3 style="font-size: 0.95rem; font-weight: 800;">Simulated Driver Cabin</h3>
+            </div>
+            <div id="sim-driver-container"></div>
+          </div>
+
+          <!-- Hospital Column -->
+          <div class="glass-panel" style="padding: 16px; overflow-y: auto; max-height: 82vh;">
+            <div style="display: flex; alignItems: center; gap: 8px; border-bottom: 1px solid var(--border-glass); padding-bottom: 10px; margin-bottom: 10px;">
+              <i class="fa-solid fa-hospital"  style="color: var(--color-success); width: 20px; height: 20px;"></i>
+              <h3 style="font-size: 0.95rem; font-weight: 800;">Simulated Hospital Bay</h3>
+            </div>
+            <div id="sim-hospital-container"></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 📄 SINGLE PAGE RENDER VIEWPORTS             -->
+    <!-- ========================================== -->
+    <div id="single-page-viewport">
+      
+      <!-- 1. LANDING/HOME VIEW -->
+      <section id="view-home" class="main-content" style="display: none;">
+        <div class="hero-section">
+          <h1 class="hero-title">Smart Ambulance Booking & Emergency Response System</h1>
+          <p class="hero-subtitle">
+            An automated, real-time emergency healthcare assistance platform. Instantly linking critical trauma victims with active ambulance fleets, response dispatchers, and metropolitan hospital centers.
+          </p>
+        </div>
+
+        <div class="stats-strip" style="margin: 30px 0 40px 0;">
+          <div class="glass-panel stat-card">
+            <div class="stat-icon-wrapper" style="background: rgba(255, 59, 48, 0.1); color: var(--color-emergency);">
+              <i class="fa-solid fa-triangle-exclamation" ></i>
+            </div>
+            <div>
+              <div class="stat-value" id="home-stat-active-sirens" style="color: var(--color-emergency);">3 Active</div>
+              <div class="stat-label">Active Sirens</div>
+            </div>
+          </div>
+
+          <div class="glass-panel stat-card">
+            <div class="stat-icon-wrapper" style="background: rgba(0, 210, 255, 0.1); color: var(--color-medical);">
+              <i class="fa-solid fa-clock" ></i>
+            </div>
+            <div>
+              <div class="stat-value" style="color: var(--color-medical);">4.8 Min</div>
+              <div class="stat-label">Avg Dispatch</div>
+            </div>
+          </div>
+
+          <div class="glass-panel stat-card">
+            <div class="stat-icon-wrapper" style="background: rgba(52, 199, 89, 0.1); color: var(--color-success);">
+              <i class="fa-solid fa-truck-medical" ></i>
+            </div>
+            <div>
+              <div class="stat-value" style="color: var(--color-success);">98%</div>
+              <div class="stat-label">Fleet Readiness</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+          <h2 style="font-size: 1.4rem; font-weight: 800;">Select Incident Operations Console</h2>
+          
+          <div class="role-grid">
+            <div class="glass-panel role-card role-card-patient" data-role="patient">
+              <div class="role-card-icon" style="background: rgba(255, 59, 48, 0.1); color: var(--color-emergency);">
+                <i class="fa-solid fa-heart" ></i>
+              </div>
+              <h3 style="font-size: 1.15rem; font-weight: 800;">Emergency Patient Portal</h3>
+              <p style="font-size: 0.85rem; color: var(--text-secondary); flex: 1;">
+                Book ambulances with a single-click SOS button, select injury priorities, track GPS transit in real-time, and chat with your driver.
+              </p>
+              <button class="btn-secondary" style="width: 100%; border-color: rgba(255, 59, 48, 0.2); color: var(--color-emergency);">Enter Patient Desk</button>
+            </div>
+
+            <div class="glass-panel role-card role-card-driver" data-role="driver">
+              <div class="role-card-icon" style="background: rgba(255, 149, 0, 0.1); color: var(--color-warning);">
+                <i class="fa-solid fa-truck-medical" ></i>
+              </div>
+              <h3 style="font-size: 1.15rem; font-weight: 800;">Ambulance Driver Console</h3>
+              <p style="font-size: 0.85rem; color: var(--text-secondary); flex: 1;">
+                Toggle online status, listen to audible sirens for new SOS requests, access patient clinical telemetry profiles, and receive hospital routes.
+              </p>
+              <button class="btn-secondary" style="width: 100%; border-color: rgba(255, 149, 0, 0.2); color: var(--color-warning);">Enter Dispatch Cabin</button>
+            </div>
+
+            <div class="glass-panel role-card role-card-hospital" data-role="hospital">
+              <div class="role-card-icon" style="background: rgba(52, 199, 89, 0.1); color: var(--color-success);">
+                <i class="fa-solid fa-hospital" ></i>
+              </div>
+              <h3 style="font-size: 1.15rem; font-weight: 800;">Hospital Emergency Bay</h3>
+              <p style="font-size: 0.85rem; color: var(--text-secondary); flex: 1;">
+                Manage bed occupancies, assign specialized trauma room surgeons, prepare emergency bays, and view streaming inbound patient vitals.
+              </p>
+              <button class="btn-secondary" style="width: 100%; border-color: rgba(52, 199, 89, 0.2); color: var(--color-success);">Enter Emergency Room</button>
+            </div>
+
+            <div class="glass-panel role-card role-card-admin" data-role="admin">
+              <div class="role-card-icon" style="background: rgba(0, 210, 255, 0.1); color: var(--color-medical);">
+                <i class="fa-solid fa-table-columns" ></i>
+              </div>
+              <h3 style="font-size: 1.15rem; font-weight: 800;">Central Incident Command</h3>
+              <p style="font-size: 0.85rem; color: var(--text-secondary); flex: 1;">
+                Oversee regional coordinate tracking map grids, evaluate incident analytics charts, audit patient-driver chats, and manage vehicle registries.
+              </p>
+              <button class="btn-secondary" style="width: 100%; border-color: rgba(0, 210, 255, 0.2); color: var(--color-medical);">Enter Command Center</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 💡 Interactive System Blueprint & Guide -->
+        <div style="display: flex; flex-direction: column; gap: 20px; margin-top: 50px; border-top: 1px solid var(--border-glass); padding-top: 40px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div>
+              <span class="badge badge-moderate" style="margin-bottom: 8px;">Interactive Guide</span>
+              <h2 style="font-size: 1.6rem; font-weight: 800; background: linear-gradient(135deg, #ffffff 40%, var(--color-medical) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                How It Works: RapidAid Response Lifecycle
+              </h2>
+              <p style="color: var(--text-secondary); font-size: 0.88rem; margin-top: 4px;">
+                Learn how RapidAid seamlessly automates critical emergency health bookings and tracks live dispatches step-by-step.
+              </p>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <div class="badge badge-success" style="padding: 6px 12px; font-size: 0.75rem; border-color: rgba(52, 199, 89, 0.2); color: var(--color-success); display: inline-flex; align-items: center; gap: 6px;">
+                <i class="fa-solid fa-circle-check"></i> Zero-Config Sandbox Enabled
+              </div>
+            </div>
+          </div>
+
+          <div class="blueprint-timeline">
+            <div class="blueprint-card" style="border-left: 3px solid var(--color-emergency);">
+              <div class="blueprint-number" style="background: rgba(255, 59, 48, 0.1); color: var(--color-emergency);">01</div>
+              <h4 style="font-size: 1.05rem; font-weight: 700; color: #fff;">1. SOS Trigger & GPS Lock</h4>
+              <p style="font-size: 0.82rem; color: var(--text-secondary); line-height: 1.45; margin-top: 6px;">
+                The patient accesses the **Patient Portal** and presses the single-click **SOS button**. The portal securely queries the device's precise **GPS coordinates**, auto-calculates nearest hospitals with available beds, and alerts all online ambulance drivers instantly.
+              </p>
+              <div style="background: rgba(255, 59, 48, 0.08); color: var(--color-emergency); font-size: 0.68rem; padding: 2px 6px; border-radius: 4px; display: inline-block; margin-top: 8px; font-weight: 700;">
+                Patient Console
+              </div>
+            </div>
+
+            <div class="blueprint-card" style="border-left: 3px solid var(--color-warning);">
+              <div class="blueprint-number" style="background: rgba(255, 149, 0, 0.1); color: var(--color-warning);">02</div>
+              <h4 style="font-size: 1.05rem; font-weight: 700; color: #fff;">2. Siren Alerts & Driver Response</h4>
+              <p style="font-size: 0.82rem; color: var(--text-secondary); line-height: 1.45; margin-top: 6px;">
+                Active drivers receive a flashing, audible **Siren Alert overlay** on the **Driver Console** to accept the booking. Once accepted, drivers can simulate driving, auto-update location, and establish a secure, two-way text communication channel with the patient.
+              </p>
+              <div style="background: rgba(255, 149, 0, 0.08); color: var(--color-warning); font-size: 0.68rem; padding: 2px 6px; border-radius: 4px; display: inline-block; margin-top: 8px; font-weight: 700;">
+                Driver Console
+              </div>
+            </div>
+
+            <div class="blueprint-card" style="border-left: 3px solid var(--color-success);">
+              <div class="blueprint-number" style="background: rgba(52, 199, 89, 0.1); color: var(--color-success);">03</div>
+              <h4 style="font-size: 1.05rem; font-weight: 700; color: #fff;">3. Hospital Bay & Telemetry Sync</h4>
+              <p style="font-size: 0.82rem; color: var(--text-secondary); line-height: 1.45; margin-top: 6px;">
+                The hospital staff on the **Hospital Room** desk monitors active inbound ambulances in real-time. They can update available beds, dynamically allocate Specialized Surgeons to trauma rooms, and monitor live streaming ECG telemetry vital feeds from the patient.
+              </p>
+              <div style="background: rgba(52, 199, 89, 0.08); color: var(--color-success); font-size: 0.68rem; padding: 2px 6px; border-radius: 4px; display: inline-block; margin-top: 8px; font-weight: 700;">
+                Hospital Bay
+              </div>
+            </div>
+
+            <div class="blueprint-card" style="border-left: 3px solid var(--color-medical);">
+              <div class="blueprint-number" style="background: rgba(0, 210, 255, 0.1); color: var(--color-medical);">04</div>
+              <h4 style="font-size: 1.05rem; font-weight: 700; color: #fff;">4. Command Center Audit HUD</h4>
+              <p style="font-size: 0.82rem; color: var(--text-secondary); line-height: 1.45; margin-top: 6px;">
+                Admins log into the **Command Center** to supervise metropolitan ambulance tracking grids via dark-themed maps, evaluate frequency charts, audit patient-driver chats, and manage Bed Occupancy percentages across all facilities.
+              </p>
+              <div style="background: rgba(0, 210, 255, 0.08); color: var(--color-medical); font-size: 0.68rem; padding: 2px 6px; border-radius: 4px; display: inline-block; margin-top: 8px; font-weight: 700;">
+                Command HUD
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-panel-neon-cyan" style="padding: 16px; border-radius: 12px; font-size: 0.82rem; display: flex; align-items: center; gap: 14px;">
+            <div style="background: rgba(0, 210, 255, 0.1); color: var(--color-medical); font-size: 1.25rem; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              <i class="fa-solid fa-circle-question"></i>
+            </div>
+            <div>
+              <strong style="color: #fff;">💡 Direct Multi-Role Live Simulation Tip:</strong> Click the <strong style="color: var(--color-medical); font-weight: 700;">Simulation Off</strong> button at the top header after logging in to switch to the <strong>Split-Screen Simulator Mode</strong>! This will render all three user desks (Patient, Driver, Hospital) simultaneously side-by-side so you can experience and inspect the real-time interaction flows!
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- 2. AUTHENTICATION (LOGIN / REGISTER) VIEW -->
+      <section id="view-auth" class="main-content" style="display: none; max-width: 500px;">
+        <div class="glass-panel" style="padding: 32px;">
+          <div style="text-align: center; margin-bottom: 24px;">
+            <h2 id="auth-title" style="font-size: 1.6rem; font-weight: 800; margin-bottom: 6px;">Incident Login Cabin</h2>
+            <p id="auth-subtitle" style="color: var(--text-secondary); font-size: 0.82rem;">Authenticate to access operational controls</p>
+          </div>
+
+
+
+          <div class="glass-panel-neon-red" id="auth-error-box" style="display: none; padding: 12px; font-size: 0.8rem; margin-bottom: 16px; color: var(--color-emergency); font-weight: 700;"></div>
+
+          <form id="auth-form">
+            <div class="input-group">
+              <label class="input-label">Workspace Role</label>
+              <select class="input-field" id="auth-role-select" style="background: var(--bg-tertiary);">
+                <option value="patient">Patient Portal</option>
+                <option value="driver">Ambulance Driver</option>
+                <option value="hospital">Hospital Staff Desk</option>
+                <option value="admin">Incident System Admin</option>
+              </select>
+            </div>
+
+            <div class="input-group" id="auth-name-group" style="display: none;">
+              <label class="input-label">Full Name</label>
+              <input type="text" class="input-field" id="auth-name-input" placeholder="e.g. Alex Mercer" />
+            </div>
+
+            <div class="input-group">
+              <label class="input-label">Email Address</label>
+              <input type="email" class="input-field" id="auth-email-input" required placeholder="name@domain.com" />
+            </div>
+
+            <div class="input-group">
+              <label class="input-label">Password Key</label>
+              <input type="password" class="input-field" id="auth-password-input" required placeholder="••••••••" />
+            </div>
+
+            <div class="input-group" id="auth-phone-group" style="display: none;">
+              <label class="input-label">Primary Telephone</label>
+              <input type="text" class="input-field" id="auth-phone-input" placeholder="+1 (555) 010-1234" />
+            </div>
+
+            <div class="input-group" id="auth-vehicle-group" style="display: none;">
+              <label class="input-label">Ambulance License Plate</label>
+              <input type="text" class="input-field" id="auth-vehicle-input" placeholder="AMB-NYC-909" />
+            </div>
+
+            <div class="input-group" id="auth-hospital-group" style="display: none;">
+              <label class="input-label">Hospital Affiliation</label>
+              <select class="input-field" id="auth-hospital-select">
+                <option value="hosp_metro_1">Metro General Trauma Center</option>
+                <option value="hosp_cityhope_1">City Hope Emergency Hospital</option>
+                <option value="hosp_mercy_1">Mercy Cardiovascular Center</option>
+              </select>
+            </div>
+
+            <button type="submit" class="btn-primary" id="auth-submit-btn" style="width: 100%; margin-top: 16px;">
+              <i class="fa-solid fa-right-to-bracket"  style="width: 16px; height: 16px;"></i> Login to Dashboard
+            </button>
+          </form>
+
+          <div style="margin-top: 24px; text-align: center; font-size: 0.85rem;">
+            <span style="color: var(--text-secondary);" id="auth-toggle-label">First time deploying?</span>
+            <button type="button" id="auth-toggle-mode-btn" style="background: none; border: none; color: var(--color-medical); font-weight: 700; cursor: pointer; text-decoration: underline;">
+              Create Account
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. PATIENT OPERATIONS VIEW -->
+      <section id="view-patient" class="main-content" style="display: none;">
+        <div id="patient-dashboard-viewport"></div>
+      </section>
+
+      <!-- 4. DRIVER cabin VIEW -->
+      <section id="view-driver" class="main-content" style="display: none;">
+        <div id="driver-dashboard-viewport"></div>
+      </section>
+
+      <!-- 5. HOSPITAL ROOM VIEW -->
+      <section id="view-hospital" class="main-content" style="display: none;">
+        <div id="hospital-dashboard-viewport"></div>
+      </section>
+
+      <!-- 6. CENTRAL incident COMMAND VIEW -->
+      <section id="view-admin" class="main-content" style="display: none;">
+        <div id="admin-dashboard-viewport"></div>
+      </section>
+
+      <!-- 7. HELP LINES VIEW -->
+      <section id="view-support" class="main-content" style="display: none;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 32px;">
+          
+          <div style="display: flex; flex-direction: column; gap: 24px;">
+            <div>
+              <h1 style="font-size: 2rem; font-weight: 800; margin-bottom: 8px;">Emergency Hotlines</h1>
+              <p style="color: var(--text-secondary);">Direct regional dispatch hotlines. Click any card to place a simulated dial.</p>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+              <div class="glass-panel" style="padding: 20px; display: flex; align-items: center; gap: 20px; cursor: pointer; border-left: 4px solid var(--color-emergency);" onclick="window.showToast('Dialing', 'Simulating direct emergency dial to: 911', 'warning')">
+                <div style="width: 48px; height: 48px; border-radius: 50%; background: rgba(255, 59, 48, 0.1); color: var(--color-emergency); display: flex; align-items: center; justify-content: center;">
+                  <i class="fa-solid fa-triangle-exclamation" ></i>
+                </div>
+                <div>
+                  <h3 style="font-weight: 800;">National Emergency</h3>
+                  <div style="font-size: 1.3rem; font-weight: 900; color: var(--color-emergency); margin: 2px 0;">911</div>
+                  <p style="font-size: 0.75rem; color: var(--text-secondary);">Direct metro ambulance alert lines</p>
+                </div>
+              </div>
+
+              <div class="glass-panel" style="padding: 20px; display: flex; align-items: center; gap: 20px; cursor: pointer; border-left: 4px solid var(--color-medical);" onclick="window.showToast('Dialing', 'Simulating direct regional dial to: +1 (555) 019-9911', 'warning')">
+                <div style="width: 48px; height: 48px; border-radius: 50%; background: rgba(0, 210, 255, 0.1); color: var(--color-medical); display: flex; align-items: center; justify-content: center;">
+                  <i class="fa-solid fa-phone" ></i>
+                </div>
+                <div>
+                  <h3 style="font-weight: 800;">Tactical Dispatch Desk</h3>
+                  <div style="font-size: 1.3rem; font-weight: 900; color: var(--color-medical); margin: 2px 0;">+1 (555) 019-9911</div>
+                  <p style="font-size: 0.75rem; color: var(--text-secondary);">Command operations fallback telephone</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-panel" style="padding: 32px;">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 20px;">
+              <i class="fa-solid fa-message"  style="color: var(--color-medical);"></i>
+              <h2 style="font-size: 1.4rem; font-weight: 800;">Technical Support Desk</h2>
+            </div>
+            <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 24px;">
+              Encountering sync bugs in the live Supabase portal? Dispatch a support ticket and our technicians will debug it immediately.
+            </p>
+            <form onsubmit="event.preventDefault(); window.showToast('Ticket Sent', 'Technical support ticket dispatched!', 'success'); this.reset();">
+              <div class="input-group">
+                <label class="input-label">Operator Name</label>
+                <input type="text" class="input-field" required placeholder="Alex Mercer" />
+              </div>
+              <div class="input-group">
+                <label class="input-label">Operational Email</label>
+                <input type="email" class="input-field" required placeholder="name@domain.com" />
+              </div>
+              <div class="input-group">
+                <label class="input-label">Incident Description</label>
+                <textarea class="input-field" rows="4" style="resize:none;" placeholder="Detail query here..."></textarea>
+              </div>
+              <button type="submit" class="btn-primary" style="width:100%; margin-top: 10px;">Send Support Ticket</button>
+            </form>
+          </div>
+
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- ⚙️ CONNECTION SETTINGS MODAL                -->
+    <!-- ========================================== -->
+    <div id="settings-overlay-bg" class="settings-overlay" style="display: none;"></div>
+    <div id="settings-modal-panel" class="settings-modal" style="display: none;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--color-medical); display: flex; align-items: center; gap: 8px;">
+          <i class="fa-solid fa-gear" ></i> Backend Config Center
+        </h3>
+        <button type="button" id="close-settings-btn-icon" style="background: none; color: var(--text-secondary); font-size: 1.15rem; cursor: pointer;">
+          <i class="fa-solid fa-xmark" ></i>
+        </button>
+      </div>
+
+      <p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 20px; line-height: 1.45;">
+        By default, the platform runs in a **Zero-Config Sandbox Mode**. To synchronize live clinical profiles and stream coordinates via Postgres Realtime, enter your Supabase credentials below.
+      </p>
+
+      <form id="settings-connection-form">
+        <div class="input-group">
+          <label class="input-label">Supabase URL</label>
+          <input type="url" class="input-field" id="settings-url-input" placeholder="https://your-project.supabase.co" />
+        </div>
+
+        <div class="input-group">
+          <label class="input-label">Supabase Anon Key</label>
+          <input type="password" class="input-field" id="settings-key-input" placeholder="your-anon-key-here" />
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 24px;">
+          <button type="submit" class="btn-primary" style="flex: 1;">Connect Backend</button>
+          <button type="button" class="btn-secondary" id="clear-settings-btn" style="flex: 1; color: var(--color-emergency); border-color: rgba(255, 59, 48, 0.2);">Clear Credentials</button>
+        </div>
+      </form>
+    </div>
+
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 📖 GUIDELINES MODAL                         -->
+  <!-- ========================================== -->
+  <div id="guidelines-overlay" class="settings-overlay" style="display: none;"></div>
+  <div id="guidelines-modal" class="settings-modal" style="display: none; max-width: 600px; padding: 32px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+      <h2 style="font-size: 1.5rem; font-weight: 800; color: var(--color-medical); display: flex; align-items: center; gap: 10px;">
+        <i class="fa-solid fa-book-medical"></i> System Guidelines
+      </h2>
+    </div>
+    
+    <div style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.6; margin-bottom: 30px;">
+      <p style="margin-bottom: 12px;"><strong style="color: #fff;">Welcome to RapidAid!</strong> This application is a smart ambulance booking and tracking system simulation.</p>
+      
+      <p style="margin-bottom: 12px;"><strong>How to use this system:</strong></p>
+      <ul style="padding-left: 20px; margin-bottom: 20px; list-style-type: square; color: #fff;">
+        <li style="margin-bottom: 8px;"><span style="color: var(--color-emergency);">Patient Portal:</span> Use this to request an ambulance (SOS) or schedule a normal booking. You can track your ambulance on the map.</li>
+        <li style="margin-bottom: 8px;"><span style="color: var(--color-warning);">Driver Console:</span> Toggle "Online" to receive emergency dispatch requests. Accept a request to start a trip and simulate movement.</li>
+        <li style="margin-bottom: 8px;"><span style="color: var(--color-success);">Hospital Bay:</span> Monitor incoming ambulances, patient vitals, and manage hospital capacity (beds, doctors).</li>
+        <li style="margin-bottom: 8px;"><span style="color: var(--color-medical);">Command Center:</span> Admin view to oversee all active emergencies, manual dispatch overrides, and system analytics.</li>
+      </ul>
+
+      <div class="glass-panel-neon-cyan" style="padding: 16px; border-radius: 8px; background: rgba(0, 210, 255, 0.05); border: 1px solid rgba(0, 210, 255, 0.2);">
+        <strong style="color: var(--color-medical); display: block; margin-bottom: 6px;"><i class="fa-solid fa-lightbulb"></i> Pro Tip: Simulation Mode</strong>
+        Use the <strong>"Simulation Off"</strong> toggle in the top right to enable the Split-Screen Sandbox mode, which shows the Patient, Driver, and Hospital dashboards side-by-side!
+      </div>
+    </div>
+
+    <button type="button" class="btn-primary" id="close-guidelines-btn" style="width: 100%; font-size: 1rem; padding: 12px;">
+      I Understand, Let's Start
+    </button>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 🎛️ SCRIPTS & LIBRARIES INJECTION          -->
+  <!-- ========================================== -->
+
+  <!-- Leaflet Map JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Supabase JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- Lucide Dynamic Icons Creator -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Inject Vite Environment Variables for Vanilla JS -->
+  <script>
+    window.VITE_ENV = {
+      SUPABASE_URL: "https://tmdwkbqlsewezrgeutcr.supabase.co",
+      SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRtZHdrYnFsc2V3ZXpyZ2V1dGNyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAwMzU4ODcsImV4cCI6MjA5NTYxMTg4N30.5ymNBneLD5yfhlNX78or-tg7FBOQlq14F5BIIXt1bmk"
+    };
+  </script>
+
+  <!-- Vanilla Modules -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/intro.js/7.2.0/intro.min.js"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/telemetry.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/simulation.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>
